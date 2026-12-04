@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Admin Dashboard{% endblock %}
+{% block page_subheading %}College operations overview, attendance analytics, and academic performance{% endblock %}
+
+{% block content %}
+<!-- Personalized Welcome Section -->
+<section class="welcome-banner animate-in">
+  <div class="welcome-content">
+    <div class="welcome-eyebrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Administrator Portal &bull; {{ today_date }}</span>
+    </div>
+    <h2><span id="dynamicGreeting">Welcome back</span>, {{ g.user.full_name }}</h2>
+    <p>
+      Monitor campus enrollment, track daily class attendance, and review academic results across
+      <strong>{{ stats.total_courses }} courses</strong> and <strong>{{ stats.total_students }} students</strong>.
+    </p>
+  </div>
+  <div class="welcome-actions">
+    <a href="{{ url_for('admin_attendance') }}" class="btn btn-glass btn-sm">Mark Attendance</a>
+    <a href="{{ url_for('admin_marks') }}" class="btn btn-glass btn-sm">Record Marks</a>
+    <a href="{{ url_for('admin_students') }}" class="btn btn-white btn-sm">Manage Students</a>
+  </div>
+</section>
+
+<!-- Four Key Statistic Cards -->
+<section class="kpi-grid">
+  <div class="kpi-card accent-navy animate-in delay-1">
+    <div>
+      <div class="kpi-label">Total Students</div>
+      <div class="kpi-value">{{ stats.total_students }}</div>
+      <div class="kpi-sub">{{ stats.active_students }} active enrolled learners</div>
+    </div>
+    <div class="kpi-icon navy">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+  </div>
+
+  <div class="kpi-card accent-purple animate-in delay-2">
+    <div>
+      <div class="kpi-label">Total Courses</div>
+      <div class="kpi-value">{{ stats.total_courses }}</div>
+      <div class="kpi-sub">{{ stats.total_enrollments }} active course enrollments</div>
+    </div>
+    <div class="kpi-icon purple">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </div>
+  </div>
+
+  <div class="kpi-card accent-emerald animate-in delay-3">
+    <div>
+      <div class="kpi-label">Average Attendance</div>
+      <div class="kpi-value">{{ stats.avg_attendance }}%</div>
+      <div class="kpi-sub">Across all marked class sessions</div>
+    </div>
+    <div class="kpi-icon emerald">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+  </div>
+
+  <div class="kpi-card accent-indigo animate-in delay-4">
+    <div>
+      <div class="kpi-label">Average Marks</div>
+      <div class="kpi-value">{{ stats.avg_score }}%</div>
+      <div class="kpi-sub">{{ stats.pass_rate }}% pass across {{ stats.total_assessments }} exams</div>
+    </div>
+    <div class="kpi-icon indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </div>
+  </div>
+</section>
+
+<!-- Charts Row: Attendance & Grade Distribution -->
+<section class="grid-2 animate-in delay-2">
+  <div class="card card-hover" style="margin-bottom:0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Attendance Distribution</h3>
+        <p class="card-subtitle">Present, late, and absent ratio across all courses</p>
+      </div>
+      <a href="{{ url_for('admin_attendance') }}" class="btn btn-secondary btn-sm">Open Roll Call</a>
+    </div>
+    <div class="card-body">
+      <div id="attendanceDonutChart" class="chart-container"></div>
+    </div>
+  </div>
+
+  <div class="card card-hover" style="margin-bottom:0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Grade Distribution</h3>
+        <p class="card-subtitle">Academic grade spread from A+ to F</p>
+      </div>
+      <a href="{{ url_for('admin_marks') }}" class="btn btn-secondary btn-sm">Manage Marks</a>
+    </div>
+    <div class="card-body">
+      <div id="gradeBarChart" class="chart-container"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Course Performance & Low-Attendance Warning -->
+<section class="grid-2 animate-in delay-3">
+  <div class="card card-hover" style="margin-bottom:0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Course Enrollment &amp; Performance</h3>
+        <p class="card-subtitle">Enrolled student count and average course score</p>
+      </div>
+      <a href="{{ url_for('admin_courses') }}" class="btn btn-secondary btn-sm">All Courses</a>
+    </div>
+    <div class="card-body">
+      {% if course_stats %}
+        <div style="display:flex;flex-direction:column;gap:15px;">
+          {% for c in course_stats %}
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;gap:8px;flex-wrap:wrap;">
+                <span><span class="badge badge-navy" style="padding:2px 8px;font-size:11px;">{{ c.code }}</span> <strong>{{ c.name }}</strong></span>
+                <span style="color:var(--text-muted);font-size:12px;">{{ c.enrolled_count }} students &bull; <strong>{{ c.avg_score or 0 }}%</strong> avg</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: {{ [c.avg_score or 0, 100]|min }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><p>No courses created yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card card-hover warning-card" style="margin-bottom:0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2.2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Low-Attendance Warnings (&lt; 75%)
+        </h3>
+        <p class="card-subtitle">Students below minimum attendance threshold</p>
+      </div>
+      <span class="badge {% if low_attendance_students %}badge-danger{% else %}badge-success{% endif %}">
+        {{ low_attendance_students|length }} flagged
+      </span>
+    </div>
+    <div class="card-body" style="padding:0;">
+      {% if low_attendance_students %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Department</th>
+                <th>Standing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in low_attendance_students %}
+                <tr>
+                  <td>
+                    <div class="user-cell">
+                      <div class="avatar-circle sm" style="background:linear-gradient(135deg,#dc2626,#d97706);">{{ s.full_name[:2]|upper }}</div>
+                      <div>
+                        <div class="user-cell-name">{{ s.full_name }}</div>
+                        <div class="user-cell-sub">{{ s.roll_number }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ s.department }}</td>
+                  <td style="min-width:130px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                      <span class="badge badge-danger" style="padding:2px 8px;font-size:11px;">{{ s.attendance_pct }}%</span>
+                      <span class="user-cell-sub">Target 75%</span>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill danger" style="width: {{ s.attendance_pct }}%;"></div>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <h4>All Students On Track</h4>
+          <p>No students are currently below the 75% attendance threshold.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Top-Performing Students & Recent Registrations -->
+<section class="grid-2 animate-in delay-4">
+  <div class="card card-hover" style="margin-bottom:0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Top-Performing Students</h3>
+        <p class="card-subtitle">Academic leaders ranked by average exam score</p>
+      </div>
+      <a href="{{ url_for('admin_students', sort='marks') }}" class="btn btn-secondary btn-sm">Full Leaderboard</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Rank &amp; Student</th>
+              <th>Avg Score</th>
+              <th>GPA</th>
+              <th>Attendance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in top_students %}
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <span class="rank-badge {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% endif %}">
+                      #{{ loop.index }}
+                    </span>
+                    <div>
+                      <div class="user-cell-name">{{ s.full_name }}</div>
+                      <div class="user-cell-sub">{{ s.roll_number }} &middot; {{ s.department }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><strong>{{ s.avg_marks }}%</strong></td>
+                <td><span class="badge badge-primary">{{ s.avg_gpa }}</span></td>
+                <td><span class="badge badge-success">{{ s.attendance_pct }}%</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="empty-state">No graded students yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-hover" style="margin-bottom:0;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Recent Student Registrations</h3>
+        <p class="card-subtitle">Newest student profiles added to the system</p>
+      </div>
+      <a href="{{ url_for('admin_students', sort='newest') }}" class="btn btn-primary btn-sm">View All Students</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Program</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in recent_students %}
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="avatar-circle sm">{{ s.full_name[:2]|upper }}</div>
+                    <div>
+                      <div class="user-cell-name">{{ s.full_name }}</div>
+                      <div class="user-cell-sub">{{ s.roll_number }} &middot; {{ s.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div><strong>{{ s.department }}</strong></div>
+                  <div class="user-cell-sub">Semester {{ s.semester }}</div>
+                </td>
+                <td>
+                  <span class="badge {% if s.status == 'Active' %}badge-success{% elif s.status == 'Graduated' %}badge-info{% else %}badge-neutral{% endif %}">
+                    {{ s.status }}
+                  </span>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="empty-state">No students registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="dashboardChartData" type="application/json">{{ chart_payload | tojson }}</script>
+{% endblock %}

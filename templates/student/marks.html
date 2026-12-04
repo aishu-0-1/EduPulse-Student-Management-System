@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Marks &amp; Transcript &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Marks &amp; Academic Transcript{% endblock %}
+{% block page_subheading %}Detailed subject-wise scores, grades, and GPA summary{% endblock %}
+
+{% block content %}
+<div class="toolbar no-print">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <span class="badge badge-primary">Roll No: {{ g.student.roll_number }}</span>
+    <span class="badge badge-neutral">{{ g.student.department }} &middot; Sem {{ g.student.semester }}</span>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+    Print Transcript
+  </button>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Average Percentage</div>
+      <div class="kpi-value">{{ metrics.avg_marks }}%</div>
+    </div>
+    <div class="kpi-icon indigo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Cumulative GPA</div>
+      <div class="kpi-value">{{ metrics.avg_gpa }}</div>
+    </div>
+    <div class="kpi-icon amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Assessments Completed</div>
+      <div class="kpi-value">{{ results|length }}</div>
+    </div>
+    <div class="kpi-icon sky">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Official Statement of Marks</h3>
+      <p class="card-subtitle">{{ g.student.full_name }} ({{ g.student.roll_number }})</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Course</th>
+          <th>Credits</th>
+          <th>Assessment</th>
+          <th>Score</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Result</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+          <tr>
+            <td>
+              <strong>{{ r.course_code }}</strong>
+              <div class="user-cell-sub">{{ r.course_name }}</div>
+            </td>
+            <td>{{ r.credits }}</td>
+            <td>{{ r.exam_type }}</td>
+            <td><strong>{{ r.score }}</strong> / {{ r.max_score }}</td>
+            <td><strong>{{ r.percentage }}%</strong></td>
+            <td>
+              <span class="badge {% if r.letter in ['A+', 'A'] %}badge-success{% elif r.letter in ['B+', 'B', 'C'] %}badge-primary{% elif r.letter == 'D' %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ r.letter }} ({{ r.gpa }})
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if r.passed %}badge-success{% else %}badge-danger{% endif %}">
+                {{ 'Pass' if r.passed else 'Fail' }}
+              </span>
+            </td>
+            <td style="color:var(--text-muted);">{{ r.remarks or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="empty-state">No marks have been recorded yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

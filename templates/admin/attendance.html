@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Attendance Management &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Attendance Management{% endblock %}
+{% block page_subheading %}Mark daily attendance by course and review attendance records{% endblock %}
+
+{% block content %}
+<!-- Daily Roll Call Card -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Daily Roll Call</h3>
+      <p class="card-subtitle">Choose a course and date to mark or update attendance</p>
+    </div>
+
+    <form method="GET" action="{{ url_for('admin_attendance') }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <select name="course_id" class="form-control" style="width:auto;min-width:220px;" onchange="this.form.submit()">
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if c.id == selected_course_id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <input type="date" name="date" class="form-control" style="width:auto;" value="{{ selected_date }}" onchange="this.form.submit()" />
+      <button type="submit" class="btn btn-secondary btn-sm">Load Sheet</button>
+    </form>
+  </div>
+
+  <div class="card-body">
+    {% if enrolled_students %}
+      <form method="POST" action="{{ url_for('admin_attendance') }}">
+        <input type="hidden" name="course_id" value="{{ selected_course_id }}" />
+        <input type="hidden" name="date" value="{{ selected_date }}" />
+
+        <div class="toolbar" style="margin-bottom:14px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-success">Present: <strong id="countPresent">0</strong></span>
+            <span class="badge badge-warning">Late: <strong id="countLate">0</strong></span>
+            <span class="badge badge-danger">Absent: <strong id="countAbsent">0</strong></span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="markAllPresentBtn" class="btn btn-secondary btn-sm">Mark All Present</button>
+            <button type="button" id="markAllAbsentBtn" class="btn btn-secondary btn-sm">Mark All Absent</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Attendance</button>
+          </div>
+        </div>
+
+        <div class="table-responsive" style="border:1px solid var(--border-color);border-radius:10px;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Roll Number</th>
+                <th>Student</th>
+                <th>Status</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in enrolled_students %}
+                <tr>
+                  <td><strong>{{ s.roll_number }}</strong></td>
+                  <td>
+                    <div class="user-cell-name">{{ s.full_name }}</div>
+                    <div class="user-cell-sub">{{ s.department }} &middot; Sem {{ s.semester }}</div>
+                  </td>
+                  <td>
+                    <div class="att-toggle-group">
+                      <label class="att-radio">
+                        <input type="radio" name="status_{{ s.id }}" value="Present" {% if s.current_status == 'Present' %}checked{% endif %} />
+                        <span>Present</span>
+                      </label>
+                      <label class="att-radio">
+                        <input type="radio" name="status_{{ s.id }}" value="Late" {% if s.current_status == 'Late' %}checked{% endif %} />
+                        <span>Late</span>
+                      </label>
+                      <label class="att-radio">
+                        <input type="radio" name="status_{{ s.id }}" value="Absent" {% if s.current_status == 'Absent' %}checked{% endif %} />
+                        <span>Absent</span>
+                      </label>
+                    </div>
+                  </td>
+                  <td>
+                    <input type="text" name="remarks_{{ s.id }}" class="form-control"
+                      value="{{ s.current_remarks }}" placeholder="Optional note..." style="min-width:160px;" />
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </form>
+    {% else %}
+      <div class="empty-state">
+        <h4>No Students Enrolled</h4>
+        <p>Enroll students in this course first from the Courses page to take attendance.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Attendance History Log -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Attendance History &amp; Logs</h3>
+      <p class="card-subtitle">Filter recent attendance records by course, status, or student</p>
+    </div>
+
+    <form method="GET" action="{{ url_for('admin_attendance') }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input type="hidden" name="course_id" value="{{ selected_course_id }}" />
+      <input type="hidden" name="date" value="{{ selected_date }}" />
+      <input type="text" name="q" class="form-control" style="width:180px;" value="{{ filters.q }}" placeholder="Student name or ID..." />
+      <select name="log_course_id" class="form-control" style="width:auto;">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if filters.log_course_id|string == c.id|string %}selected{% endif %}>{{ c.code }}</option>
+        {% endfor %}
+      </select>
+      <select name="filter_status" class="form-control" style="width:auto;">
+        <option value="">All Statuses</option>
+        <option value="Present" {% if filters.filter_status == 'Present' %}selected{% endif %}>Present</option>
+        <option value="Late" {% if filters.filter_status == 'Late' %}selected{% endif %}>Late</option>
+        <option value="Absent" {% if filters.filter_status == 'Absent' %}selected{% endif %}>Absent</option>
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter Logs</button>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Course</th>
+          <th>Student</th>
+          <th>Status</th>
+          <th>Remarks</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in attendance_logs %}
+          <tr>
+            <td><strong>{{ row.date }}</strong></td>
+            <td><span class="badge badge-primary">{{ row.course_code }}</span> {{ row.course_name }}</td>
+            <td>
+              <div class="user-cell-name">{{ row.full_name }}</div>
+              <div class="user-cell-sub">{{ row.roll_number }}</div>
+            </td>
+            <td>
+              <span class="badge {% if row.status == 'Present' %}badge-success{% elif row.status == 'Late' %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ row.status }}
+              </span>
+            </td>
+            <td style="color:var(--text-muted);">{{ row.remarks or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin_delete_attendance', att_id=row.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-outline-danger btn-xs">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="empty-state">No attendance records match your filters.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

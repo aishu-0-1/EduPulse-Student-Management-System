@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Marks &amp; Results &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Marks &amp; Results Management{% endblock %}
+{% block page_subheading %}Record exam scores, compute letter grades automatically, and monitor pass rates{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Recorded Assessments</div>
+      <div class="kpi-value">{{ summary.count }}</div>
+    </div>
+    <div class="kpi-icon indigo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Average Score</div>
+      <div class="kpi-value">{{ summary.avg_pct }}%</div>
+    </div>
+    <div class="kpi-icon sky">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Highest Percentage</div>
+      <div class="kpi-value">{{ summary.highest_pct }}%</div>
+    </div>
+    <div class="kpi-icon amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Pass Rate (&ge; 40%)</div>
+      <div class="kpi-value">{{ summary.pass_rate }}%</div>
+    </div>
+    <div class="kpi-icon emerald">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <form method="GET" action="{{ url_for('admin_marks') }}" class="filter-bar">
+    <div class="search-input-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="q" class="form-control" value="{{ filters.q }}"
+        placeholder="Search student, roll no, or course code..." />
+    </div>
+    <select name="course_id" class="form-control" style="width:auto;min-width:170px;">
+      <option value="">All Courses</option>
+      {% for c in courses %}
+        <option value="{{ c.id }}" {% if filters.course_id|string == c.id|string %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="exam_type" class="form-control" style="width:auto;min-width:150px;">
+      <option value="">All Exam Types</option>
+      {% for et in exam_types %}
+        <option value="{{ et }}" {% if filters.exam_type == et %}selected{% endif %}>{{ et }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+    {% if filters.q or filters.course_id or filters.exam_type %}
+      <a href="{{ url_for('admin_marks') }}" class="btn btn-secondary btn-sm">Reset</a>
+    {% endif %}
+  </form>
+
+  <button type="button" class="btn btn-primary" data-add-mark="1">
+    + Record Marks
+  </button>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Assessment Results Ledger</h3>
+      <p class="card-subtitle">Click Edit to update scores or remarks</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Exam Type</th>
+          <th>Score</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in marks %}
+          <tr>
+            <td>
+              <div class="user-cell-name">{{ m.full_name }}</div>
+              <div class="user-cell-sub">{{ m.roll_number }} &middot; {{ m.department }}</div>
+            </td>
+            <td>
+              <span class="badge badge-primary">{{ m.course_code }}</span>
+              <div class="user-cell-sub">{{ m.course_name }}</div>
+            </td>
+            <td>{{ m.exam_type }}</td>
+            <td><strong>{{ m.score }}</strong> / {{ m.max_score }}</td>
+            <td><strong>{{ m.percentage }}%</strong></td>
+            <td>
+              <span class="badge {% if m.letter in ['A+', 'A'] %}badge-success{% elif m.letter in ['B+', 'B', 'C'] %}badge-primary{% elif m.letter == 'D' %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ m.letter }} ({{ m.gpa }})
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if m.passed %}badge-success{% else %}badge-danger{% endif %}">
+                {{ 'Pass' if m.passed else 'Fail' }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-secondary btn-xs"
+                  data-edit-mark="{{ m.id }}"
+                  data-student-id="{{ m.student_id }}"
+                  data-course-id="{{ m.course_id }}"
+                  data-exam-type="{{ m.exam_type }}"
+                  data-score="{{ m.score }}"
+                  data-max-score="{{ m.max_score }}"
+                  data-remarks="{{ m.remarks }}">Edit</button>
+                <button type="button" class="btn btn-outline-danger btn-xs"
+                  data-delete-mark="{{ m.id }}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="empty-state">No marks records found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add / Edit Marks Modal -->
+<div id="markModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="markModalTitle">Record Student Marks</h3>
+      <button type="button" class="modal-close" data-close-modal="markModal">&times;</button>
+    </div>
+    <form id="markModalForm" method="POST" action="{{ url_for('admin_save_mark') }}">
+      <input type="hidden" name="mark_id" value="0" />
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">Student *</label>
+            <select name="student_id" class="form-control" required>
+              <option value="">Select Student...</option>
+              {% for s in students %}
+                <option value="{{ s.id }}">{{ s.roll_number }} - {{ s.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Course *</label>
+            <select name="course_id" class="form-control" required>
+              <option value="">Select Course...</option>
+              {% for c in courses %}
+                <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Exam Type *</label>
+            <select name="exam_type" class="form-control" required>
+              {% for et in exam_types %}
+                <option value="{{ et }}">{{ et }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Marks Obtained *</label>
+            <input type="number" name="score" step="0.5" min="0" class="form-control" required placeholder="e.g. 85" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Maximum Marks *</label>
+            <input type="number" name="max_score" step="0.5" min="1" value="100" class="form-control" required />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Instructor Remarks</label>
+            <input type="text" name="remarks" class="form-control" placeholder="Optional feedback..." />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="markModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Marks</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

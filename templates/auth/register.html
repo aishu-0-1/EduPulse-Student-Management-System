@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Student Registration &middot; EduPulse SMS{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <section class="auth-hero">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="brand-logo">EP</div>
+      <div>
+        <strong style="font-size:18px;">EduPulse SMS</strong>
+        <div style="font-size:12px;color:#94a3b8;">Student Onboarding</div>
+      </div>
+    </div>
+
+    <div class="auth-hero-content">
+      <h2>Create Your Student Account</h2>
+      <p>
+        Register to enroll in courses, view your daily attendance record, and track your
+        academic results and GPA throughout the semester.
+      </p>
+      <div class="auth-feature-list">
+        <div class="auth-feature-pill">Instant Student ID</div>
+        <div class="auth-feature-pill">Course Catalog Access</div>
+        <div class="auth-feature-pill">Printable Transcripts</div>
+        <div class="auth-feature-pill">Mobile Friendly UI</div>
+      </div>
+    </div>
+
+    <div style="font-size:12.5px;color:#94a3b8;">
+      Already registered? Sign in with your campus email.
+    </div>
+  </section>
+
+  <section class="auth-form-panel">
+    <div class="auth-theme-bar">
+      <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
+        <span class="theme-icon"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+    </div>
+    <div class="auth-card" style="max-width:520px;">
+      <h1>Student Registration</h1>
+      <p class="subtitle">Fill in your academic profile to get started.</p>
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="regName">Full Name *</label>
+            <input id="regName" name="full_name" type="text" class="form-control"
+              value="{{ form_data.get('full_name', '') }}" placeholder="e.g. Jordan Taylor" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regEmail">Email Address *</label>
+            <input id="regEmail" name="email" type="email" class="form-control"
+              value="{{ form_data.get('email', '') }}" placeholder="student@edupulse.edu" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regRoll">Roll Number (optional)</label>
+            <input id="regRoll" name="roll_number" type="text" class="form-control"
+              value="{{ form_data.get('roll_number', '') }}" placeholder="Auto-generated if blank" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regDept">Department *</label>
+            <select id="regDept" name="department" class="form-control">
+              {% for dept in departments %}
+                <option value="{{ dept }}" {% if form_data.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regSem">Semester *</label>
+            <select id="regSem" name="semester" class="form-control">
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}" {% if form_data.get('semester')|string == sem|string %}selected{% endif %}>Semester {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regPhone">Phone Number</label>
+            <input id="regPhone" name="phone" type="text" class="form-control"
+              value="{{ form_data.get('phone', '') }}" placeholder="+1-555-0199" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regGender">Gender</label>
+            <select id="regGender" name="gender" class="form-control">
+              <option value="Prefer not to say">Prefer not to say</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Non-binary">Non-binary</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regPw">Password *</label>
+            <input id="regPw" name="password" type="password" class="form-control" minlength="6" placeholder="Min. 6 characters" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regPw2">Confirm Password *</label>
+            <input id="regPw2" name="confirm_password" type="password" class="form-control" minlength="6" placeholder="Re-enter password" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;margin-top:18px;">
+          Create Student Account
+        </button>
+      </form>
+
+      <p style="text-align:center;margin:18px 0 0;font-size:13px;color:var(--text-secondary);">
+        Already have an account? <a href="{{ url_for('login') }}"><strong>Sign in</strong></a>
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}

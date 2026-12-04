@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% block title %}Student Directory &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Student Directory{% endblock %}
+{% block page_subheading %}Add, edit, search, filter, and manage student profiles and enrollments{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <form id="studentFilterForm" method="GET" action="{{ url_for('admin_students') }}" class="filter-bar">
+    <div class="search-input-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="q" class="form-control" value="{{ filters.q }}"
+        placeholder="Search name, roll no, email, phone..." />
+    </div>
+
+    <select name="department" class="form-control" style="width:auto;min-width:165px;">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+        <option value="{{ dept }}" {% if filters.department == dept %}selected{% endif %}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="semester" class="form-control" style="width:auto;min-width:130px;">
+      <option value="">All Semesters</option>
+      {% for sem in range(1, 9) %}
+        <option value="{{ sem }}" {% if filters.semester|string == sem|string %}selected{% endif %}>Semester {{ sem }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="course_id" class="form-control" style="width:auto;min-width:155px;">
+      <option value="">All Courses</option>
+      {% for c in courses %}
+        <option value="{{ c.id }}" {% if filters.course_id|string == c.id|string %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="status" class="form-control" style="width:auto;min-width:125px;">
+      <option value="">All Statuses</option>
+      {% for st in student_statuses %}
+        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="sort" class="form-control" style="width:auto;min-width:140px;">
+      <option value="roll" {% if filters.sort == 'roll' %}selected{% endif %}>Sort: Roll No</option>
+      <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Sort: Name</option>
+      <option value="attendance" {% if filters.sort == 'attendance' %}selected{% endif %}>Sort: Attendance</option>
+      <option value="marks" {% if filters.sort == 'marks' %}selected{% endif %}>Sort: Avg Marks</option>
+      <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Sort: Newest</option>
+    </select>
+
+    {% if filters.q or filters.department or filters.semester or filters.status or filters.course_id %}
+      <a href="{{ url_for('admin_students') }}" class="btn btn-secondary btn-sm">Reset</a>
+    {% endif %}
+  </form>
+
+  <button type="button" class="btn btn-primary" data-open-modal="addStudentModal">
+    + Add Student
+  </button>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Registered Students</h3>
+      <p class="card-subtitle" id="studentResultCount">{{ students|length }} student{{ '' if students|length == 1 else 's' }}</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Program</th>
+          <th>Enrolled Courses</th>
+          <th>Attendance</th>
+          <th>Marks / GPA</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="studentsTableBody">
+        {% for s in students %}
+          <tr>
+            <td>
+              <div class="user-cell">
+                <div class="avatar-circle sm">{{ s.full_name[:2]|upper }}</div>
+                <div>
+                  <div class="user-cell-name">{{ s.full_name }}</div>
+                  <div class="user-cell-sub">{{ s.roll_number }} &middot; {{ s.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div><strong>{{ s.department }}</strong></div>
+              <div class="user-cell-sub">Semester {{ s.semester }}</div>
+            </td>
+            <td>
+              <div class="course-chips">
+                {% for c in s.courses %}
+                  <span class="course-chip">{{ c.code }}</span>
+                {% else %}
+                  <span class="user-cell-sub">None</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              <div style="min-width:100px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                  <span>{{ s.attendance_pct }}%</span>
+                  <span class="user-cell-sub">{{ s.attendance_total }} cls</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill {% if s.attendance_pct >= 75 %}success{% elif s.attendance_pct >= 60 %}warning{% else %}danger{% endif %}"
+                    style="width: {{ s.attendance_pct }}%;"></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <strong>{{ s.avg_marks }}%</strong>
+              <div class="user-cell-sub">GPA {{ s.avg_gpa }}</div>
+            </td>
+            <td>
+              <span class="badge {% if s.status == 'Active' %}badge-success{% elif s.status == 'Graduated' %}badge-info{% else %}badge-neutral{% endif %}">
+                {{ s.status }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-xs" data-view-student="{{ s.id }}">View</button>
+                <button type="button" class="btn btn-secondary btn-xs" data-edit-student="{{ s.id }}">Edit</button>
+                <button type="button" class="btn btn-outline-danger btn-xs"
+                  data-delete-student="{{ s.id }}"
+                  data-student-name="{{ s.full_name }}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <h4>No matching students found</h4>
+                <p>Try adjusting your filters or click "+ Add Student" to create a new record.</p>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div id="addStudentModal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>Add New Student</h3>
+      <button type="button" class="modal-close" data-close-modal="addStudentModal">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_add_student') }}">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="full_name" class="form-control" required placeholder="e.g. Lucas Bennett" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Roll Number *</label>
+            <input type="text" name="roll_number" class="form-control" value="{{ next_roll }}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" name="email" class="form-control" required placeholder="student@edupulse.edu" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Initial Password *</label>
+            <input type="password" name="password" class="form-control" value="student123" minlength="6" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select name="department" class="form-control">
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-control">
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}">Semester {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" name="phone" class="form-control" placeholder="+1-555-0140" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control">
+              {% for st in student_statuses %}
+                <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gender</label>
+            <select name="gender" class="form-control">
+              <option value="Prefer not to say">Prefer not to say</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Non-binary">Non-binary</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="date_of_birth" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Address</label>
+            <input type="text" name="address" class="form-control" placeholder="Street, City" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Enroll in Courses</label>
+            <div class="checklist-grid">
+              {% for c in courses %}
+                <label class="check-item">
+                  <input type="checkbox" name="course_ids" value="{{ c.id }}" />
+                  <span><strong>{{ c.code }}</strong> &middot; {{ c.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="addStudentModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div id="editStudentModal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>Edit Student Details</h3>
+      <button type="button" class="modal-close" data-close-modal="editStudentModal">&times;</button>
+    </div>
+    <form id="editStudentForm" method="POST">
+      <input type="hidden" name="sync_courses" value="1" />
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="full_name" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Roll Number *</label>
+            <input type="text" name="roll_number" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" name="email" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reset Password (leave blank to keep)</label>
+            <input type="password" name="password" class="form-control" minlength="6" placeholder="Optional new password" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select name="department" class="form-control">
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-control">
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}">Semester {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" name="phone" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control">
+              {% for st in student_statuses %}
+                <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gender</label>
+            <select name="gender" class="form-control">
+              <option value="Prefer not to say">Prefer not to say</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Non-binary">Non-binary</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="date_of_birth" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Address</label>
+            <input type="text" name="address" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Course Enrollments</label>
+            <div class="checklist-grid">
+              {% for c in courses %}
+                <label class="check-item">
+                  <input type="checkbox" name="course_ids" value="{{ c.id }}" />
+                  <span><strong>{{ c.code }}</strong> &middot; {{ c.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="editStudentModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- View Student Details Modal -->
+<div id="viewStudentModal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>Student Academic Profile</h3>
+      <button type="button" class="modal-close" data-close-modal="viewStudentModal">&times;</button>
+    </div>
+    <div id="viewStudentBody" class="modal-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-modal="viewStudentModal">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

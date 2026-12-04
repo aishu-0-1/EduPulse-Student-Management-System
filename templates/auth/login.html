@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Sign In &middot; EduPulse SMS{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <section class="auth-hero">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="brand-logo">EP</div>
+      <div>
+        <strong style="font-size:18px;">EduPulse SMS</strong>
+        <div style="font-size:12px;color:#94a3b8;">Academic Operations Suite</div>
+      </div>
+    </div>
+
+    <div class="auth-hero-content">
+      <h2>Unified Student, Course &amp; Academic Tracking</h2>
+      <p>
+        Manage student records, track daily attendance, publish grades and transcripts,
+        and monitor institutional performance from one responsive platform.
+      </p>
+      <div class="auth-feature-list">
+        <div class="auth-feature-pill">Student &amp; Admin Portals</div>
+        <div class="auth-feature-pill">Live Attendance Tracking</div>
+        <div class="auth-feature-pill">Automated GPA &amp; Grades</div>
+        <div class="auth-feature-pill">Course Enrollments</div>
+      </div>
+    </div>
+
+    <div style="font-size:12.5px;color:#94a3b8;">
+      Powered by Python Flask &amp; SQLite &bull; Responsive Web Portal
+    </div>
+  </section>
+
+  <section class="auth-form-panel">
+    <div class="auth-theme-bar">
+      <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
+        <span class="theme-icon"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+    </div>
+    <div class="auth-card">
+      <h1>Welcome back</h1>
+      <p class="subtitle">Sign in to access your Student or Administrator dashboard.</p>
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="loginEmail">Email Address</label>
+          <input id="loginEmail" name="email" type="email" class="form-control" placeholder="name@edupulse.edu" required autofocus />
+        </div>
+
+        <div class="form-group" style="margin-bottom:18px;">
+          <label class="form-label" for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" class="form-control" placeholder="Enter your password" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">
+          Sign In
+        </button>
+      </form>
+
+      <p style="text-align:center;margin:18px 0 0;font-size:13px;color:var(--text-secondary);">
+        New student? <a href="{{ url_for('register') }}"><strong>Create a student account</strong></a>
+      </p>
+
+      <div class="demo-box">
+        <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;">Quick Demo Access</div>
+        <div style="color:var(--text-muted);">
+          Admin: <code>admin@edupulse.edu</code> / <code>admin123</code><br />
+          Student: <code>aarav@edupulse.edu</code> / <code>student123</code>
+        </div>
+        <div class="demo-box-actions">
+          <button type="button" class="btn btn-secondary btn-xs"
+            onclick="fillDemoCredentials('admin@edupulse.edu', 'admin123')">
+            Fill Admin Demo
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs"
+            onclick="fillDemoCredentials('aarav@edupulse.edu', 'student123')">
+            Fill Student Demo
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

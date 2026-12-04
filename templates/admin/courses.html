@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Courses Management &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Courses &amp; Enrollments{% endblock %}
+{% block page_subheading %}Create academic courses, assign instructors, and manage student enrollments{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <form method="GET" action="{{ url_for('admin_courses') }}" class="filter-bar">
+    <div class="search-input-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="q" class="form-control" value="{{ filters.q }}"
+        placeholder="Search course code, title, instructor..." />
+    </div>
+    <select name="department" class="form-control" style="width:auto;min-width:170px;" onchange="this.form.submit()">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+        <option value="{{ dept }}" {% if filters.department == dept %}selected{% endif %}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    {% if filters.q or filters.department %}
+      <a href="{{ url_for('admin_courses') }}" class="btn btn-secondary btn-sm">Reset</a>
+    {% endif %}
+  </form>
+
+  <button type="button" class="btn btn-primary" data-open-modal="addCourseModal">
+    + Add Course
+  </button>
+</div>
+
+<div class="course-grid">
+  {% for c in courses %}
+    <div class="course-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="badge badge-primary">{{ c.code }}</span>
+          <span class="badge badge-neutral">{{ c.credits }} Credits &middot; Sem {{ c.semester }}</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px;">{{ c.name }}</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">
+          {{ c.department }} &bull; Instructor: <strong>{{ c.instructor }}</strong>
+        </div>
+        <p style="margin:0;font-size:13px;color:var(--text-secondary);">
+          {{ c.description or 'No course syllabus summary added yet.' }}
+        </p>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:10px 0;border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color);margin-bottom:12px;">
+          <span><strong>{{ c.enrolled_count }}</strong> Enrolled</span>
+          <span>Avg Score: <strong>{{ c.avg_score or 'N/A' }}{% if c.avg_score %}%{% endif %}</strong></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" style="flex:1;"
+            data-enroll-course="{{ c.id }}">Enrollments</button>
+          <button type="button" class="btn btn-secondary btn-sm"
+            data-edit-course="{{ c.id }}"
+            data-code="{{ c.code }}"
+            data-name="{{ c.name }}"
+            data-department="{{ c.department }}"
+            data-credits="{{ c.credits }}"
+            data-semester="{{ c.semester }}"
+            data-instructor="{{ c.instructor }}"
+            data-description="{{ c.description }}">Edit</button>
+          <button type="button" class="btn btn-outline-danger btn-sm"
+            data-delete-course="{{ c.id }}"
+            data-course-name="{{ c.code }} - {{ c.name }}">Delete</button>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="card" style="grid-column:1 / -1;">
+      <div class="empty-state">
+        <h4>No courses found</h4>
+        <p>Click "+ Add Course" to create your first academic course.</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Add Course Modal -->
+<div id="addCourseModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Create New Course</h3>
+      <button type="button" class="modal-close" data-close-modal="addCourseModal">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_add_course') }}">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Course Code *</label>
+            <input type="text" name="code" class="form-control" placeholder="e.g. CS402" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Course Name *</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Machine Learning" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select name="department" class="form-control">
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Instructor</label>
+            <input type="text" name="instructor" class="form-control" placeholder="Dr. Jane Smith" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Credits</label>
+            <input type="number" name="credits" class="form-control" min="1" max="10" value="3" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-control">
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}">Semester {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3" placeholder="Brief course overview..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="addCourseModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Course</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Course Modal -->
+<div id="editCourseModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Course</h3>
+      <button type="button" class="modal-close" data-close-modal="editCourseModal">&times;</button>
+    </div>
+    <form id="editCourseForm" method="POST">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Course Code *</label>
+            <input type="text" name="code" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Course Name *</label>
+            <input type="text" name="name" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select name="department" class="form-control">
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Instructor</label>
+            <input type="text" name="instructor" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Credits</label>
+            <input type="number" name="credits" class="form-control" min="1" max="10" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-control">
+              {% for sem in range(1, 9) %}
+                <option value="{{ sem }}">Semester {{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="editCourseModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Course Enrollment Modal -->
+<div id="courseEnrollmentModal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3 id="enrollModalTitle">Manage Enrollments</h3>
+      <button type="button" class="modal-close" data-close-modal="courseEnrollmentModal">&times;</button>
+    </div>
+    <form id="courseEnrollmentForm" method="POST">
+      <div class="modal-body">
+        <p style="margin:0 0 12px;color:var(--text-muted);font-size:13px;">
+          Select the students enrolled in this course. Unchecking a student removes their enrollment.
+        </p>
+        <div class="checklist-grid" style="max-height:340px;">
+          {% for st in all_students %}
+            <label class="check-item">
+              <input type="checkbox" name="student_ids" value="{{ st.id }}" />
+              <span>
+                <strong>{{ st.roll_number }}</strong> &middot; {{ st.full_name }}
+                <small style="display:block;color:var(--text-muted);">{{ st.department }} (Sem {{ st.semester }})</small>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="courseEnrollmentModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Enrollments</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

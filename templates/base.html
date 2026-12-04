@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}EduPulse SMS{% endblock %}</title>
+  <script>
+    (function() {
+      var saved = localStorage.getItem("edupulse_theme_v2") || "light";
+      document.documentElement.setAttribute("data-theme", saved);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Flash Toasts -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="toast-container" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="toast {{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="toast-close" aria-label="Close">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if g.user %}
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">EP</div>
+        <div class="brand-text">
+          <strong>EduPulse</strong>
+          <span>College Management</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        {% if g.user.role == 'admin' %}
+          <div class="nav-section-label">Administration</div>
+          <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a href="{{ url_for('admin_students') }}" class="nav-link {% if request.endpoint == 'admin_students' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Students</span>
+          </a>
+          <a href="{{ url_for('admin_courses') }}" class="nav-link {% if request.endpoint == 'admin_courses' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Courses</span>
+          </a>
+          <a href="{{ url_for('admin_attendance') }}" class="nav-link {% if request.endpoint == 'admin_attendance' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+            <span>Attendance</span>
+          </a>
+          <a href="{{ url_for('admin_marks') }}" class="nav-link {% if request.endpoint == 'admin_marks' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Marks &amp; Results</span>
+          </a>
+        {% else %}
+          <div class="nav-section-label">Student Workspace</div>
+          <a href="{{ url_for('student_dashboard') }}" class="nav-link {% if request.endpoint == 'student_dashboard' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>My Dashboard</span>
+          </a>
+          <a href="{{ url_for('student_courses') }}" class="nav-link {% if request.endpoint == 'student_courses' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Courses</span>
+          </a>
+          <a href="{{ url_for('student_attendance') }}" class="nav-link {% if request.endpoint == 'student_attendance' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+            <span>My Attendance</span>
+          </a>
+          <a href="{{ url_for('student_marks') }}" class="nav-link {% if request.endpoint == 'student_marks' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Marks &amp; Transcript</span>
+          </a>
+          <a href="{{ url_for('student_profile') }}" class="nav-link {% if request.endpoint == 'student_profile' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Profile &amp; Security</span>
+          </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar-circle">
+            {{ g.user.full_name[:2]|upper }}
+          </div>
+          <div class="sidebar-user-meta">
+            <strong>{{ g.user.full_name }}</strong>
+            <span>{{ g.user.role }}{% if g.student %} &middot; {{ g.student.roll_number }}{% endif %}</span>
+          </div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn btn-ghost-dark btn-sm">Sign Out</a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open navigation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="page-title-block">
+            <h1>{% block page_heading %}Dashboard{% endblock %}</h1>
+            <p>{% block page_subheading %}EduPulse Academic Management Platform{% endblock %}</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Theme Toggle -->
+          <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
+            <span class="theme-icon"></span>
+            <span class="theme-label">Dark Mode</span>
+          </button>
+
+          <!-- Notifications Dropdown -->
+          {% set alert_count = (low_attendance_students|length) if low_attendance_students is defined else 0 %}
+          <div class="topbar-dropdown-wrap">
+            <button type="button" class="icon-btn" data-dropdown-toggle="notifPanel" aria-label="Notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              {% if alert_count > 0 %}
+                <span class="notif-badge-count">{{ alert_count }}</span>
+              {% else %}
+                <span class="notif-dot" style="background:var(--primary);"></span>
+              {% endif %}
+            </button>
+            <div id="notifPanel" class="dropdown-panel">
+              <div class="dropdown-header">
+                <span>Notifications</span>
+                <span class="badge badge-primary">{{ alert_count + 2 }} updates</span>
+              </div>
+              <div class="dropdown-list">
+                {% if g.user.role == 'admin' %}
+                  {% if low_attendance_students is defined and low_attendance_students %}
+                    {% for stu in low_attendance_students[:3] %}
+                      <a href="{{ url_for('admin_attendance') }}" class="dropdown-item">
+                        <span class="notif-icon-pill warning">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </span>
+                        <div>
+                          <div style="font-weight:600;font-size:12.5px;">Low Attendance: {{ stu.full_name }}</div>
+                          <div style="font-size:11.5px;color:var(--text-muted);">{{ stu.roll_number }} is at {{ stu.attendance_pct }}%</div>
+                        </div>
+                      </a>
+                    {% endfor %}
+                  {% endif %}
+                  <a href="{{ url_for('admin_marks') }}" class="dropdown-item">
+                    <span class="notif-icon-pill purple">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </span>
+                    <div>
+                      <div style="font-weight:600;font-size:12.5px;">Assessment Ledger Ready</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);">Review &amp; publish student exam marks</div>
+                    </div>
+                  </a>
+                  <a href="{{ url_for('admin_students') }}" class="dropdown-item">
+                    <span class="notif-icon-pill navy">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </span>
+                    <div>
+                      <div style="font-weight:600;font-size:12.5px;">Academic Term Active</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);">SQLite database synced on {{ today_date }}</div>
+                    </div>
+                  </a>
+                {% else %}
+                  <a href="{{ url_for('student_attendance') }}" class="dropdown-item">
+                    <span class="notif-icon-pill navy">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 16 2 2 4-4"/><rect x="3" y="4" width="18" height="18" rx="2"/></svg>
+                    </span>
+                    <div>
+                      <div style="font-weight:600;font-size:12.5px;">Attendance Tracking Live</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);">Check your course-wise standing</div>
+                    </div>
+                  </a>
+                  <a href="{{ url_for('student_marks') }}" class="dropdown-item">
+                    <span class="notif-icon-pill purple">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </span>
+                    <div>
+                      <div style="font-weight:600;font-size:12.5px;">Transcript Available</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);">View &amp; print your latest GPA report</div>
+                    </div>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Menu -->
+          <div class="topbar-dropdown-wrap">
+            <button type="button" class="topbar-profile-btn" data-dropdown-toggle="profilePanel" aria-label="Account menu">
+              <div class="avatar-circle sm">{{ g.user.full_name[:2]|upper }}</div>
+              <div class="topbar-profile-info">
+                <strong>{{ g.user.full_name }}</strong>
+                <span>{{ 'Administrator' if g.user.role == 'admin' else 'Student' }}</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="profilePanel" class="dropdown-panel" style="width:240px;">
+              <div class="dropdown-header" style="flex-direction:column;align-items:flex-start;gap:2px;">
+                <span style="font-size:13px;">{{ g.user.full_name }}</span>
+                <span style="font-size:11.5px;font-weight:500;color:var(--text-muted);">{{ g.user.email }}</span>
+              </div>
+              <div class="dropdown-list">
+                {% if g.user.role == 'admin' %}
+                  <a href="{{ url_for('admin_dashboard') }}" class="dropdown-item">Overview Dashboard</a>
+                  <a href="{{ url_for('admin_students') }}" class="dropdown-item">Manage Students</a>
+                  <a href="{{ url_for('admin_courses') }}" class="dropdown-item">Manage Courses</a>
+                {% else %}
+                  <a href="{{ url_for('student_dashboard') }}" class="dropdown-item">Student Dashboard</a>
+                  <a href="{{ url_for('student_profile') }}" class="dropdown-item">Profile &amp; Password</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}" class="dropdown-item" style="color:var(--danger-text);font-weight:600;">Sign Out</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Shared Delete Confirmation Modal -->
+  <div id="deleteConfirmModal" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Confirm Deletion</h3>
+        <button type="button" class="modal-close" data-close-modal="deleteConfirmModal">&times;</button>
+      </div>
+      <form id="deleteConfirmForm" method="POST">
+        <div class="modal-body">
+          <p id="deleteConfirmMessage" style="margin:0;color:var(--text-secondary);"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="deleteConfirmModal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete Permanently</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% else %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Courses Catalog &middot; EduPulse SMS{% endblock %}
+{% block page_heading %}Course Catalog &amp; Enrollment{% endblock %}
+{% block page_subheading %}Manage your enrolled courses or register for additional classes{% endblock %}
+
+{% block content %}
+<div class="course-grid">
+  {% for c in all_courses %}
+    {% set is_enrolled = c.id in enrolled_ids %}
+    <div class="course-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="badge badge-primary">{{ c.code }}</span>
+          {% if is_enrolled %}
+            <span class="badge badge-success">Enrolled</span>
+          {% else %}
+            <span class="badge badge-neutral">Available</span>
+          {% endif %}
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px;">{{ c.name }}</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">
+          {{ c.department }} &bull; {{ c.credits }} Credits &bull; Sem {{ c.semester }}
+        </div>
+        <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">
+          Instructor: <strong>{{ c.instructor }}</strong>
+        </div>
+        <p style="margin:0;font-size:13px;color:var(--text-muted);">
+          {{ c.description or 'Comprehensive academic coursework.' }}
+        </p>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border-color);">
+        <span style="font-size:12.5px;color:var(--text-muted);">{{ c.enrolled_count }} enrolled</span>
+        <form method="POST" action="{{ url_for('student_toggle_course', course_id=c.id) }}">
+          {% if is_enrolled %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">Drop Course</button>
+          {% else %}
+            <button type="submit" class="btn btn-primary btn-sm">Enroll Now</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
